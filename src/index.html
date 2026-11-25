@@ -119,6 +119,17 @@
                         autocomplete="new-password"
                         required>
                 </div>
+                <div class="form-group">
+                    <label for="cadastroTelefone">
+                        Telefone
+                    </label>
+                    <input
+                        id="cadastroTelefone"
+                        name="telefone"
+                        placeholder="Telefone para contato"
+                        autocomplete="telefone"
+                        required>
+                </div>
                 <button type="submit" class="submit-button">
                     Criar conta
                 </button>
@@ -231,7 +242,8 @@
                     body: JSON.stringify({
                         username: frmCadastro.username.value,
                         email: frmCadastro.email.value,
-                        password: frmCadastro.password.value
+                        password: frmCadastro.password.value,
+                        telefone: frmCadastro.telefone.value,
                     })
                 });
                 if (!response.ok) {

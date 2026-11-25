@@ -1,6 +1,8 @@
 import login from "./index.html"
 import home from "./home.html"
 import { db } from "./db"
+import { mkdir } from "node:fs/promises";
+import { join } from "node:path";
 
 const loggedUsers: any = {}
 
@@ -68,16 +70,19 @@ const srv = Bun.serve({
           return Response.json({ message: "Falta email" }, { status: 400 })
         if (!body.password)
           return Response.json({ message: "Falta password" }, { status: 400 })
+        if (!body.telefone)
+          return Response.json({ message: "Falta telefone" }, { status: 400 })
         const query = db.query(`
-          INSERT INTO user(username, email, password_hash) 
-          VALUES(:username, :email, :password_hash)
+          INSERT INTO user(username, email, password_hash, telefone) 
+          VALUES(:username, :email, :password_hash, :telefone)
         `)
         try {
           const hash = await Bun.password.hash(body.password)
           const dbResp = query.run({
             ":username": body.username,
             ":email": body.email,
-            ":password_hash": hash
+            ":password_hash": hash,
+            ":telefone": body.telefone
           })
           return Response.json({ message: "deu bom", dbResp });
         } catch (e: any) {
@@ -123,15 +128,18 @@ const srv = Bun.serve({
           return Response.json({ message: "Falta email" }, { status: 400 })
         if (!body.password)
           return Response.json({ message: "Falta password" }, { status: 400 })
+        if (!body.telefone)
+          return Response.json({ message: "Falta telefone" }, { status: 400 })
         const query = db.query(`
           UPDATE user
-          SET username = :username, email = :email, password_hash = :password_hash 
+          SET username = :username, email = :email, password_hash = :password_hash, telefone = :telefone
           WHERE id = :_id_
         `)
         const dbResp = query.run({
           ":username": body.username,
           ":email": body.email,
-          ":password_hash": body.password
+          ":password_hash": body.password,
+          ":telefone": body.telefone
         })
         return Response.json({ message: "Usuário atualizado com sucesso", dbResp })
       },
@@ -162,13 +170,32 @@ const srv = Bun.serve({
         }
 
         const usuario = loggedUsers[ses];
-        const body: any = await req.json();
+        const formData = await req.formData();
+        const body: any = Object.fromEntries(formData.entries());
+        const imagens = formData.getAll("imagens").filter(
+          (arquivo) => arquivo instanceof File && arquivo.size > 0
+        );
+
+        if (imagens.length > 5) {
+          return Response.json(
+            { message: "O limite é de 5 fotografias por imóvel." },
+            { status: 400 }
+          );
+        }
+
+        console.log("Quantidade de imagens:", imagens.length);
+
+        imagens.forEach((imagem) => {
+          console.log("Arquivo recebido:", imagem.name);
+        });
+
         const query = db.query(`
-          INSERT INTO imovel(id_user, rua, numero, complemento, bairro, cep, cidade, uf, descricao, valor_aluguel, valor_cond, valor_iptu, metragem, qnt_quartos, qnt_banheiros, qnt_garagem) 
-          VALUES(:id_user, :rua, :numero, :complemento, :bairro, :cep, :cidade, :uf, :descricao, :valor_aluguel, :valor_cond, :valor_iptu, :metragem, :qnt_quartos, :qnt_banheiros, :qnt_garagem)
+          INSERT INTO imovel(id_user, telefone, rua, numero, complemento, bairro, cep, cidade, uf, descricao, valor_aluguel, valor_cond, valor_iptu, metragem, qnt_quartos, qnt_banheiros, qnt_garagem) 
+          VALUES(:id_user, :telefone, :rua, :numero, :complemento, :bairro, :cep, :cidade, :uf, :descricao, :valor_aluguel, :valor_cond, :valor_iptu, :metragem, :qnt_quartos, :qnt_banheiros, :qnt_garagem)
         `)
         const dbResp = query.run({
           ":id_user": usuario.id,
+          ":telefone": usuario.telefone,
           ":rua": body.rua,
           ":numero": body.numero,
           ":complemento": body.complemento,
@@ -185,6 +212,7 @@ const srv = Bun.serve({
           ":qnt_banheiros": body.qnt_banheiros,
           ":qnt_garagem": body.qnt_garagem
         })
+        const idImovel = Number(dbResp.lastInsertRowid);
         return Response.json({ message: "deu bom", dbResp });
       }
     },
@@ -201,7 +229,7 @@ const srv = Bun.serve({
         const body: any = await req.json()
         const query = db.query(`
           UPDATE imovel
-          SET rua = :rua, numero = :numero, complemento = :complemento, bairro = :bairro, cep = :cep, cidade = :cidade, uf = :uf, descricao = :descricao, valor_aluguel = :valor_aluguel, valor_cond = :valor_cond, valor_iptu = :valor_iptu, metragem = :metragem, qnt_quartos = :qnt_quartos, qnt_banheiros = :qnt_banheiros, qnt_garagem = :garagem 
+          SET rua = :rua, numero = :numero, complemento = :complemento, bairro = :bairro, cep = :cep, cidade = :cidade, uf = :uf, descricao = :descricao, valor_aluguel = :valor_aluguel, valor_cond = :valor_cond, valor_iptu = :valor_iptu, metragem = :metragem, qnt_quartos = :qnt_quartos, qnt_banheiros = :qnt_banheiros, qnt_garagem = :qnt_garagem 
           WHERE id = :_id_
         `)
         const dbResp = query.run({

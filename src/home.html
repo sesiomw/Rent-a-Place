@@ -76,6 +76,12 @@
                 </fieldset>
 
                 <fieldset>
+                    <legend>Fotografias do imóvel</legend>
+                    <label for="imagens">Selecione até 5 fotografias:</label>
+                    <input type="file" id="imagens" name="imagens" accept="image/*" multiple>
+                </fieldset>
+
+                <fieldset>
                     <legend>Valores do imóvel</legend>
 
                     <label for="valor_aluguel">Valor do aluguel (R$):</label>
@@ -99,6 +105,14 @@
         const areaCadastro = document.getElementById("area-cadastro");
         const formImovel = document.getElementById("form-imovel");
         const listaImoveis = document.getElementById("lista-imoveis");
+        const inputImagens = document.getElementById("imagens");
+
+        inputImagens.addEventListener("change", () => {
+            if (inputImagens.files.length > 5) {
+                alert("Você pode selecionar no máximo 5 fotografias.");
+                inputImagens.value = "";
+            }
+        });
 
         async function carregarImoveis() {
             const resposta = await fetch("/imovel");
@@ -114,6 +128,7 @@
             <h3>${imovel.rua}, ${imovel.numero}</h3>
             <p>${imovel.bairro} - ${imovel.cidade}/${imovel.uf}</p>
             <p>${imovel.descricao}</p>
+            <p>Contato: ${imovel.telefone}</p>
             <p>Aluguel: R$ ${imovel.valor_aluguel}</p>
             <p>Quartos: ${imovel.qnt_quartos}</p>
             <p>Banheiros: ${imovel.qnt_banheiros}</p>
@@ -135,24 +150,10 @@
 
         formImovel.addEventListener("submit", async (event) => {
             event.preventDefault();
-            const dados = Object.fromEntries(
-                new FormData(formImovel).entries()
-            );
-            dados.numero = Number(dados.numero);
-            dados.valor_aluguel = Number(dados.valor_aluguel);
-            dados.valor_cond = Number(dados.valor_cond);
-            dados.valor_iptu = Number(dados.valor_iptu);
-            dados.metragem = Number(dados.metragem);
-            dados.qnt_quartos = Number(dados.qnt_quartos);
-            dados.qnt_banheiros = Number(dados.qnt_banheiros);
-            dados.qnt_garagem = Number(dados.qnt_garagem);
-
+            const dados = new FormData(formImovel);
             const resposta = await fetch("/imovel", {
                 method: "POST",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify(dados)
+                body: dados
             });
 
             if (resposta.ok) {

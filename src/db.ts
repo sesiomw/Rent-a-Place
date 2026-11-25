@@ -6,13 +6,15 @@ const query = db.query(`
         id              INTEGER PRIMARY KEY AUTOINCREMENT,
         username        TEXT NOT NULL UNIQUE,
         email           TEXT NOT NULL UNIQUE,
-        password_hash   TEXT NOT NULL
+        password_hash   TEXT NOT NULL,
+        telefone        TEXT NOT NULL
     );
 `);
 const query2 = db.query(`
     CREATE TABLE IF NOT EXISTS imovel (
         id              INTEGER PRIMARY KEY AUTOINCREMENT,
         id_user         INTEGER NOT NULL,
+        telefone        TEXT NOT NULL,
         rua             TEXT NOT NULL,
         numero          TEXT NOT NULL,
         complemento     TEXT,
@@ -33,6 +35,17 @@ const query2 = db.query(`
     );
 `);
 
+const query3 = db.query(`
+    CREATE TABLE IF NOT EXISTS imagem (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        id_imovel INTEGER NOT NULL,
+        caminho TEXT NOT NULL,
+        FOREIGN KEY (id_imovel) REFERENCES imovel (id)
+    );
+`);
+
 query.run();
 query2.run();
+query3.run();
+
 export { db }
