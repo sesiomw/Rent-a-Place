@@ -154,9 +154,23 @@ const srv = Bun.serve({
     "/imovel": {
 
       GET: (req) => {
-        const query = db.query(`SELECT * FROM imovel;`)
-        const dbResp = query.all({})
-        return Response.json(dbResp)
+        const imoveis = db.query(`
+    SELECT * FROM imovel
+`).all();
+
+        const buscarImagens = db.query(`
+    SELECT caminho FROM imagem
+    WHERE id_imovel = ?
+`);
+
+        const resultado = imoveis.map((imovel: any) => {
+          return {
+            ...imovel,
+            imagens: buscarImagens.all(imovel.id)
+          };
+        });
+
+        return Response.json(resultado);
       },
 
       POST: async (req) => {
@@ -173,7 +187,7 @@ const srv = Bun.serve({
         const formData = await req.formData();
         const body: any = Object.fromEntries(formData.entries());
         const imagens = formData.getAll("imagens").filter(
-          (arquivo) => arquivo instanceof File && arquivo.size > 0
+          (arquivo) => typeof arquivo !== "string" && arquivo.size > 0
         );
 
         if (imagens.length > 5) {
@@ -184,8 +198,8 @@ const srv = Bun.serve({
         }
 
         console.log("Quantidade de imagens:", imagens.length);
-
         imagens.forEach((imagem) => {
+          if (typeof imagem === "string") return;
           console.log("Arquivo recebido:", imagem.name);
         });
 
@@ -213,6 +227,32 @@ const srv = Bun.serve({
           ":qnt_garagem": body.qnt_garagem
         })
         const idImovel = Number(dbResp.lastInsertRowid);
+
+
+        await mkdir("uploads", { recursive: true });
+
+        for (const imagem of imagens) {
+          if (typeof imagem === "string") continue;
+          const extensao = imagem.type.split("/")[1];
+          const nomeArquivo = `${crypto.randomUUID()}.${extensao}`;
+
+          const caminhoArquivo = join("uploads", nomeArquivo);
+          const caminhoBanco = `uploads/${nomeArquivo}`;
+
+          const arquivo = await imagem.arrayBuffer();
+
+          await Bun.write(caminhoArquivo, arquivo);
+
+          const queryImagem = db.query(`
+            INSERT INTO imagem (id_imovel, caminho)
+            VALUES (:id_imovel, :caminho)
+        `);
+          queryImagem.run({
+            ":id_imovel": idImovel,
+            ":caminho": caminhoBanco
+          });
+        }
+
         return Response.json({ message: "deu bom", dbResp });
       }
     },
@@ -256,9 +296,19 @@ const srv = Bun.serve({
         const query = db.query(`DELETE FROM imovel WHERE id = :_id_`)
         const dbResp = query.run({ ":_id_": req.params.id })
         return Response.json({ message: "Imóvel deletado", dbResp })
-      }
-    }
+      },
+    },
+
+    "/uploads/:nome": (req) => {
+      const nome = req.params.nome;
+      const caminho = join("uploads", nome);
+
+      return new Response(Bun.file(caminho));
+    },
+
   },
 })
+
+
 
 console.log(`Server running: ${srv.url}`)

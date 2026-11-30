@@ -240,3 +240,10 @@ main h2 {
         grid-template-columns: 1fr;
     }
 }
+
+#lista-imoveis img {
+    width: 100%;
+    height: 220px;
+    object-fit: cover;
+    border-radius: 8px;
+}

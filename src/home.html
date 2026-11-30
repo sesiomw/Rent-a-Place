@@ -124,16 +124,22 @@
             listaImoveis.innerHTML = "";
             imoveis.forEach((imovel) => {
                 const cartao = document.createElement("div");
+
                 cartao.innerHTML = `
-            <h3>${imovel.rua}, ${imovel.numero}</h3>
-            <p>${imovel.bairro} - ${imovel.cidade}/${imovel.uf}</p>
-            <p>${imovel.descricao}</p>
-            <p>Contato: ${imovel.telefone}</p>
-            <p>Aluguel: R$ ${imovel.valor_aluguel}</p>
-            <p>Quartos: ${imovel.qnt_quartos}</p>
-            <p>Banheiros: ${imovel.qnt_banheiros}</p>
-            <p>Metragem: ${imovel.metragem} m²</p>
-        `;
+                    ${imovel.imagens.map(imagem => `
+                    <img src="/${imagem.caminho}" alt="Fotografia do imóvel">
+                    `).join("")}
+
+                    <h3>${imovel.rua}, ${imovel.numero}</h3>
+                    <p>${imovel.bairro} - ${imovel.cidade}/${imovel.uf}</p>
+                    <p>${imovel.descricao}</p>
+                    <p>Contato: ${imovel.telefone}</p>
+                    <p>Aluguel: R$ ${imovel.valor_aluguel}</p>
+                    <p>Quartos: ${imovel.qnt_quartos}</p>
+                    <p>Banheiros: ${imovel.qnt_banheiros}</p>
+                    <p>Metragem: ${imovel.metragem} m²</p>
+                `;
+
                 listaImoveis.appendChild(cartao);
             });
         }
